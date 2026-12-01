@@ -1,37 +1,76 @@
-# AI-Powered-IT-Helpdesk-Agent
-# AI Agents – Session 1 Deliverable
+# AI-Powered IT Helpdesk Agent
 
-**1. Use Case: AI-Powered IT Helpdesk Agent**
+A Multi-Agent IT Helpdesk System built with **Python, LlamaIndex, and Groq**. It uses RAG to answer employee IT questions and specialized agents to handle troubleshooting and support tickets.
 
-An agent that understands employees' IT problems, searches for solutions, creates support tickets, and checks ticket status.
+## Architecture
 
+- **Supervisor Agent:** Understands requests and routes tasks.
+- **Knowledge Agent:** Searches the IT knowledge base and provides grounded answers using RAG.
+- **Ticket Agent:** Creates support tickets and checks their status.
 
-**2. LLM & Provider**
-- Provider: GroqCloud
-- Model: GPT-OSS 120B
+## Tech Stack
 
-**3. Agent Tools**
+- Python
+- LlamaIndex
+- Groq (GPT-OSS 120B)
+- Hugging Face Sentence Transformers
+- Vector Search (planned)
 
-**Tool 1: `search_knowledge_base`**
-- Description: Searches internal IT documentation.
-- Inputs: `query` (string), `category` (string).
-- Outputs: `found` (boolean), `results` (array).
+## Knowledge Base
 
-**Tool 2: `create_support_ticket`**
-- Description: Creates tickets for unresolved issues.
-- Inputs: `employee_id` (string), `issue_description` (string), `priority` (string), `category` (string).
-- Outputs: `ticket_id` (string), `status` (string), `success` (boolean).
+35 troubleshooting documents across 8 categories:
 
-**Tool 3: `get_ticket_status`**
-- Description: Retrieves existing ticket information.
-- Inputs: `ticket_id` (string).
-- Outputs: `status` (string), `assigned_to` (string), `last_updated` (string).
+Networking, Hardware, Operating Systems, Cybersecurity, Accounts & Access, Email & Collaboration, Software, and Servers & Infrastructure.
 
+## Project Structure
 
-**4. System Prompt**
+```text
+AI-Powered-IT-Helpdesk-Agent/
+├── knowledge_base/
+│   └── raw/
+├── evaluation/
+├── src/
+│   ├── agents/
+│   ├── ingestion/
+│   ├── retrieval/
+│   ├── evaluation/
+│   └── tools/
+├── main.py
+├── requirements.txt
+└── README.md
+```
 
-Defines the agent's role, objective, available tools, instructions, and response format.
+## Current Progress
 
-It instructs the agent to understand requests, select appropriate tools, provide troubleshooting steps, escalate unresolved issues, and avoid inventing results.
+- [x] Knowledge base preparation (35 documents)
+- [x] Document loading and metadata extraction
+- [x] Groq LLM connection
+- [x] Embedding model setup and test
+- [ ] Chunking and vector indexing
+- [ ] RAG retrieval and evaluation
+- [ ] Multi-Agent implementation
+- [ ] Ticket management tools
 
-**Expected Outcome:** An AI agent capable of automating IT support interactions using an LLM, external tools, and a system prompt.
+## Setup
+
+```bash
+git clone <YOUR_REPOSITORY_URL>
+cd AI-Powered-IT-Helpdesk-Agent
+pip install -r requirements.txt
+```
+
+Create a `.env` file:
+
+```env
+GROQ_API_KEY=your_groq_api_key
+```
+
+Run:
+
+```bash
+python main.py
+```
+
+## Goal
+
+Build a modular AI-powered helpdesk that provides reliable, knowledge-grounded troubleshooting and automates support ticket workflows.
