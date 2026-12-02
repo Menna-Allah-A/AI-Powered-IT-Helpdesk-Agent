@@ -1,25 +1,75 @@
-from src.ingestion.loader import load_documents
 
-documents = load_documents()
+from pathlib import Path
 
-print(f"Total documents loaded: {len(documents)}")
-
-for doc in documents[:3]:
-    print("\n--- DOCUMENT ---")
-    print("Metadata:", doc.metadata)
-    print("Text preview:", doc.text[:200])
-
-    from collections import Counter
-from src.ingestion.loader import load_documents
-
-documents = load_documents()
-
-category_counts = Counter(
-    doc.metadata["category"] for doc in documents
+from dotenv import load_dotenv
+from llama_index.core import (
+    Settings,
+    VectorStoreIndex,
+    StorageContext,
+    load_index_from_storage,
 )
+from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+from llama_index.llms.groq import Groq
 
-print(f"Total documents: {len(documents)}")
-print("\nDocuments per category:")
+from src.ingestion.loader import load_documents, split_documents
 
-for category, count in sorted(category_counts.items()):
-    print(f"{category}: {count}")
+
+STORAGE_DIR = "storage"
+
+
+def main():
+    load_dotenv()
+
+    # Configure models
+    Settings.embed_model = HuggingFaceEmbedding(
+        model_name="sentence-transformers/all-MiniLM-L6-v2"
+    )
+
+    Settings.llm = Groq(
+        model="openai/gpt-oss-120b",
+        temperature=0.3
+    )
+
+    # Load existing index or build a new one
+    if Path(STORAGE_DIR).exists():
+        print("Loading saved vector index...")
+
+        storage_context = StorageContext.from_defaults(
+            persist_dir=STORAGE_DIR
+        )
+
+        index = load_index_from_storage(storage_context)
+
+    else:
+        print("Building vector index...")
+
+        documents = load_documents()
+        nodes = split_documents(documents)
+
+        print(f"Documents loaded: {len(documents)}")
+        print(f"Chunks generated: {len(nodes)}")
+
+        index = VectorStoreIndex(nodes)
+
+        index.storage_context.persist(
+            persist_dir=STORAGE_DIR
+        )
+
+        print("Vector index saved successfully!")
+
+    # Create RAG query engine
+    query_engine = index.as_query_engine(
+        similarity_top_k=3
+    )
+
+    # Ask a question
+    question = input("\nEnter your IT question: ")
+
+    response = query_engine.query(question)
+
+    print("\nAnswer:")
+    print(response)
+
+
+if __name__ == "__main__":
+    main()
