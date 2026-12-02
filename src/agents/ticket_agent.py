@@ -1,0 +1,293 @@
+
+import json
+import re
+import uuid
+from pathlib import Path
+from datetime import datetime, timezone
+
+
+TICKETS_FILE = Path("data/tickets.json")
+
+VALID_CATEGORIES = [
+    "Hardware",
+    "Software",
+    "Network",
+    "Access",
+    "Other"
+]
+
+VALID_PRIORITIES = [
+    "Low",
+    "Medium",
+    "High",
+    "Critical"
+]
+
+
+# -------------------------------
+# DATABASE FUNCTIONS
+# -------------------------------
+
+def load_tickets():
+    TICKETS_FILE.parent.mkdir(parents=True, exist_ok=True)
+
+    if not TICKETS_FILE.exists():
+        return []
+
+    with open(TICKETS_FILE, "r", encoding="utf-8") as file:
+        return json.load(file)
+
+
+def save_tickets(tickets):
+    TICKETS_FILE.parent.mkdir(parents=True, exist_ok=True)
+
+    with open(TICKETS_FILE, "w", encoding="utf-8") as file:
+        json.dump(tickets, file, indent=4, ensure_ascii=False)
+
+
+def create_ticket(employee_id, issue_description, category, priority):
+    tickets = load_tickets()
+
+    ticket = {
+        "ticket_id": f"IT-{uuid.uuid4().hex[:8].upper()}",
+        "employee_id": employee_id,
+        "issue_description": issue_description,
+        "category": category,
+        "priority": priority,
+        "status": "Open",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+
+    tickets.append(ticket)
+    save_tickets(tickets)
+
+    return ticket
+
+
+def get_ticket_status(ticket_id):
+    tickets = load_tickets()
+
+    for ticket in tickets:
+        if ticket["ticket_id"].lower() == ticket_id.lower():
+            return ticket
+
+    return None
+
+
+# -------------------------------
+# INPUT AND VALIDATION FUNCTIONS
+# -------------------------------
+
+def get_input(prompt):
+    """
+    Read input.
+    Return None if the user types 'back'.
+    """
+
+    value = input(prompt).strip()
+
+    if value.lower() == "back":
+        return None
+
+    return value
+
+
+def get_employee_id():
+    """EMP followed by 3 to 6 digits."""
+
+    while True:
+        value = get_input("Employee ID: ")
+
+        if value is None:
+            return None
+
+        value = value.upper()
+
+        if re.fullmatch(r"EMP\d{3,6}", value):
+            return value
+
+        print("Invalid ID. Example: EMP001")
+
+
+def get_issue_description():
+    """Require an issue description between 10 and 500 characters."""
+
+    while True:
+        value = get_input("Describe the issue: ")
+
+        if value is None:
+            return None
+
+        if not 10 <= len(value) <= 500:
+            print("Description must contain 10–500 characters.")
+            continue
+
+        return value
+
+
+def get_category():
+    """Accept only predefined categories."""
+
+    while True:
+        print("\nCategories:", ", ".join(VALID_CATEGORIES))
+
+        value = get_input("Category: ")
+
+        if value is None:
+            return None
+
+        for category in VALID_CATEGORIES:
+            if value.lower() == category.lower():
+                return category
+
+        print("Invalid category. Please choose from the listed options.")
+
+
+def get_priority():
+    """Accept only predefined priorities."""
+
+    while True:
+        print("\nPriorities:", ", ".join(VALID_PRIORITIES))
+
+        value = get_input("Priority: ")
+
+        if value is None:
+            return None
+
+        for priority in VALID_PRIORITIES:
+            if value.lower() == priority.lower():
+                return priority
+
+        print("Invalid priority. Please choose Low, Medium, High, or Critical.")
+
+
+def get_confirmation():
+    """Accept only yes or no."""
+
+    while True:
+        value = get_input("\nCreate this ticket? (yes/no): ")
+
+        if value is None:
+            return None
+
+        if value.lower() in ["yes", "y"]:
+            return True
+
+        if value.lower() in ["no", "n"]:
+            return False
+
+        print("Invalid response. Please enter yes or no.")
+
+
+# -------------------------------
+# TICKET CREATION
+# -------------------------------
+
+def handle_ticket_creation():
+
+    print("\n========== CREATE TICKET ==========")
+    print("Type 'back' at any prompt to return to the menu.")
+
+    employee_id = get_employee_id()
+
+    if employee_id is None:
+        return
+
+    issue_description = get_issue_description()
+
+    if issue_description is None:
+        return
+
+    category = get_category()
+
+    if category is None:
+        return
+
+    priority = get_priority()
+
+    if priority is None:
+        return
+
+    # Display ticket summary
+    print("\n========== TICKET SUMMARY ==========")
+    print(f"Employee ID: {employee_id}")
+    print(f"Issue: {issue_description}")
+    print(f"Category: {category}")
+    print(f"Priority: {priority}")
+
+    confirmation = get_confirmation()
+
+    if confirmation is None:
+        print("\nReturning to menu. Ticket was not created.")
+        return
+
+    if not confirmation:
+        print("\nTicket creation cancelled.")
+        return
+
+    ticket = create_ticket(
+        employee_id=employee_id,
+        issue_description=issue_description,
+        category=category,
+        priority=priority
+    )
+
+    print("\nTicket created successfully!")
+    print(f"Ticket ID: {ticket['ticket_id']}")
+    print(f"Status: {ticket['status']}")
+
+
+# -------------------------------
+# TICKET STATUS
+# -------------------------------
+
+def handle_ticket_status():
+
+    print("\n========== CHECK TICKET ==========")
+    print("Type 'back' to return to the menu.")
+
+    ticket_id = get_input("Enter ticket ID: ")
+
+    if ticket_id is None:
+        return
+
+    if not re.fullmatch(r"IT-[A-Fa-f0-9]{8}", ticket_id):
+        print("Invalid ticket ID format. Example: IT-9FA047E1")
+        return
+
+    ticket = get_ticket_status(ticket_id)
+
+    if ticket:
+        print("\nTicket details:")
+        print(json.dumps(ticket, indent=4))
+    else:
+        print("\nNo ticket found with that ID.")
+
+
+# -------------------------------
+# TICKET AGENT MENU
+# -------------------------------
+
+async def ticket_chat():
+
+    print("\n========== TICKET AGENT ==========")
+
+    while True:
+        print("\n1. Create a support ticket")
+        print("2. Check ticket status")
+        print("3. Return to main menu")
+
+        choice = input("\nChoose an option: ").strip()
+
+        if choice == "1":
+            handle_ticket_creation()
+
+        elif choice == "2":
+            handle_ticket_status()
+
+        elif choice == "3" or choice.lower() == "back":
+            print("\nReturning to main menu...")
+            break
+
+        else:
+            print("Invalid choice. Please choose 1, 2, or 3.")
