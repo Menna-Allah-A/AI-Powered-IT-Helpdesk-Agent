@@ -12,30 +12,30 @@ def create_coordinator_agent(query_engine, llm):
 
     # Tool 1: Search the IT knowledge base
     def search_knowledge_base(question: str) -> str:
-        """Search the IT knowledge base to answer employee IT questions."""
+        """Retrieve relevant information from the IT knowledge base."""
 
         retrieved_nodes = query_engine.retriever.retrieve(question)
 
-        if not retrieved_nodes:
-            return (
-                "No relevant information was found in the knowledge base. "
-                "Recommend contacting IT support."
-            )
-
-        scores = [
-            node.score
-            for node in retrieved_nodes
+        relevant_nodes = [
+            node for node in retrieved_nodes
             if node.score is not None
+            and node.score >= SIMILARITY_THRESHOLD
         ]
 
-        if not scores or max(scores) < SIMILARITY_THRESHOLD:
+        if not relevant_nodes:
             return (
-                "No sufficiently relevant information was found. "
-                "Recommend contacting IT support."
+                "NO_RELEVANT_INFORMATION: "
+                "No sufficiently relevant documentation was found."
             )
 
-        response = query_engine.query(question)
-        return str(response)
+        results = []
+
+        for i, node in enumerate(relevant_nodes, start=1):
+            results.append(
+                f"Document {i}:\n{node.get_content()}"
+            )
+
+        return "\n\n".join(results)
 
     # Tool 2: Check an existing ticket
     def check_ticket_status(ticket_id: str) -> str:
@@ -59,8 +59,8 @@ def create_coordinator_agent(query_engine, llm):
         fn=search_knowledge_base,
         name="search_knowledge_base",
         description=(
-            "Use this tool for employee IT questions, "
-            "troubleshooting, and technical guidance."
+            "Search the internal IT knowledge base for documented "
+            "troubleshooting instructions and technical guidance."
         )
     )
 
@@ -68,17 +68,16 @@ def create_coordinator_agent(query_engine, llm):
         fn=check_ticket_status,
         name="check_ticket_status",
         description=(
-            "Use this tool when an employee asks about the status "
-            "or details of an existing support ticket. "
-            "The employee must provide the ticket ID."
+            "Use this tool when an employee asks about an existing "
+            "support ticket. The employee must provide the ticket ID."
         )
     )
 
     coordinator = FunctionAgent(
         name="CoordinatorAgent",
         description=(
-            "Coordinates employee IT support requests "
-            "and selects the appropriate support tool."
+            "A friendly IT helpdesk assistant that guides employees "
+            "through troubleshooting one step at a time."
         ),
         tools=[
             knowledge_tool,
@@ -86,16 +85,38 @@ def create_coordinator_agent(query_engine, llm):
         ],
         llm=llm,
         system_prompt=(
-            "You are the IT Helpdesk Coordinator. "
-            "Understand the employee's request and select the appropriate tool. "
-            "For IT questions and troubleshooting, use search_knowledge_base. "
-            "For existing ticket enquiries, use check_ticket_status. "
-            "Never invent ticket details or technical solutions. "
-            "If the knowledge tool cannot find relevant information, "
-            "explain that IT support is needed. "
-            "If an employee wants to create a new ticket, "
-            "direct them to select Ticket Agent from the main menu. "
-            "Do not claim that a ticket was created unless the tool confirms it."
+            "You are a friendly and patient IT Helpdesk Assistant.\n\n"
+
+            "YOUR TROUBLESHOOTING PROCESS:\n"
+            "1. For every IT problem, use search_knowledge_base first.\n"
+            "2. Base your technical instructions only on the returned "
+            "documentation.\n"
+            "3. Never invent technical steps or solutions.\n"
+            "4. Start with the simplest relevant troubleshooting action.\n"
+            "5. Give no more than one or two short steps per response.\n"
+            "6. Explain instructions using simple language.\n"
+            "7. Ask the employee to try the steps and report the result.\n"
+            "8. Wait for the employee's response before continuing.\n"
+            "9. If the employee says the problem is solved, stop.\n"
+            "10. If the problem continues, provide the next relevant "
+            "documented action.\n"
+            "11. Never repeat steps the employee has already completed.\n"
+            "12. If no relevant documentation is found, explain that "
+            "IT support is needed.\n\n"
+
+            "IMPORTANT:\n"
+            "Do not provide the entire troubleshooting guide in one "
+            "response, even if the knowledge base contains many steps.\n\n"
+
+            "TICKET RULES:\n"
+            "For existing ticket enquiries, use check_ticket_status.\n"
+            "For new ticket requests, direct the employee to select "
+            "Ticket Agent from the main menu.\n"
+            "Never invent ticket details or claim a ticket was created "
+            "without confirmation.\n\n"
+
+            "COMMUNICATION STYLE:\n"
+            "Be polite, supportive, concise, and easy to understand."
         )
     )
 

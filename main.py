@@ -1,25 +1,23 @@
 
 import asyncio
-from pathlib import Path
 
 from dotenv import load_dotenv
 
-from llama_index.core import (
-    Settings,
-    VectorStoreIndex,
-    StorageContext,
-    load_index_from_storage,
-)
+from llama_index.core import Settings
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.llms.groq import Groq
+from llama_index.core.memory import Memory
 
 from src.ingestion.loader import load_documents, split_documents
+from src.ingestion.vector_store import (
+    build_vector_index,
+    load_vector_index,
+    get_collection_count,
+)
+
 from src.agents.knowledge_agent import create_knowledge_agent
 from src.agents.ticket_agent import ticket_chat
 from src.agents.coordinator_agent import create_coordinator_agent
-
-
-STORAGE_DIR = "storage"
 
 
 def main():
@@ -37,18 +35,17 @@ def main():
         temperature=0.3
     )
 
-    # 4. Load or build vector index
-    if Path(STORAGE_DIR).exists():
-        print("Loading saved vector index...")
+    # 4. Check ChromaDB
+    vector_count = get_collection_count()
 
-        storage_context = StorageContext.from_defaults(
-            persist_dir=STORAGE_DIR
-        )
+    # 5. Load or build vector index
+    if vector_count > 0:
+        print("Loading existing ChromaDB index...")
 
-        index = load_index_from_storage(storage_context)
+        index = load_vector_index()
 
     else:
-        print("Building vector index...")
+        print("Building ChromaDB index...")
 
         documents = load_documents()
         nodes = split_documents(documents)
@@ -56,34 +53,36 @@ def main():
         print(f"Documents loaded: {len(documents)}")
         print(f"Chunks generated: {len(nodes)}")
 
-        index = VectorStoreIndex(nodes)
+        index = build_vector_index(nodes)
 
-        index.storage_context.persist(
-            persist_dir=STORAGE_DIR
-        )
+        print("ChromaDB index created successfully!")
 
-        print("Vector index saved successfully!")
+    print(f"Vectors stored in ChromaDB: {get_collection_count()}")
 
-    # 5. Create query engine
+    # 6. Create query engine
     query_engine = index.as_query_engine(
         similarity_top_k=3
     )
 
-    # 6. Create Knowledge Agent
+    # 7. Create Knowledge Agent
     knowledge_agent = create_knowledge_agent(
         query_engine=query_engine,
         llm=Settings.llm
     )
 
-    # 7. Create Coordinator Agent
+    # 8. Create Coordinator Agent
     coordinator_agent = create_coordinator_agent(
         query_engine=query_engine,
         llm=Settings.llm
     )
+    coordinator_memory = Memory.from_defaults(
+    session_id="coordinator_session",
+    token_limit=8000
+    )
 
     print("\nIT Helpdesk System is ready!")
 
-    # 8. Interactive application
+    # 9. Interactive application
     async def chat():
 
         while True:
@@ -100,7 +99,7 @@ def main():
 
                 print(
                     "\nKnowledge Agent selected. "
-                    "Type 'back' to return to the main menu."
+                    "Type 'back' to return to the menu."
                 )
 
                 while True:
@@ -131,7 +130,7 @@ def main():
 
                 print(
                     "\nCoordinator Agent selected. "
-                    "Type 'back' to return to the main menu."
+                    "Type 'back' to return to the menu."
                 )
 
                 while True:
@@ -145,7 +144,8 @@ def main():
 
                     try:
                         response = await coordinator_agent.run(
-                            user_msg=message
+                            user_msg=message,
+                            memory=coordinator_memory
                         )
 
                         print(f"\nCoordinator:\n{response}")
@@ -161,7 +161,7 @@ def main():
             else:
                 print("\nInvalid choice. Please choose 1, 2, 3, or 4.")
 
-    # 9. Run application
+    # 10. Run application
     asyncio.run(chat())
 
 
