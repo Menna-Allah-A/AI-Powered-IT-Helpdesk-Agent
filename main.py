@@ -17,7 +17,7 @@ from src.ingestion.vector_store import (
 
 from src.agents.knowledge_agent import create_knowledge_agent
 from src.agents.ticket_agent import ticket_chat
-from src.agents.coordinator_agent import create_coordinator_agent
+from src.agents.coordinator_agent import create_coordinator_agent, begin_user_turn, ensure_summary_shown
 
 
 def main():
@@ -32,7 +32,7 @@ def main():
     # 3. Configure LLM
     Settings.llm = Groq(
         model="openai/gpt-oss-120b",
-        temperature=0.3
+        temperature=1.0
     )
 
     # 4. Check ChromaDB
@@ -142,13 +142,16 @@ def main():
                     if not message:
                         continue
 
+                    begin_user_turn(message)
+
                     try:
                         response = await coordinator_agent.run(
                             user_msg=message,
                             memory=coordinator_memory
                         )
 
-                        print(f"\nCoordinator:\n{response}")
+                        reply = ensure_summary_shown(str(response))
+                        print(f"\nCoordinator:\n{reply}")
 
                     except Exception as error:
                         print(f"\nError: {error}")

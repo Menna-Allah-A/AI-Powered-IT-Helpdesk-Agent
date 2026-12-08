@@ -75,6 +75,39 @@ def get_ticket_status(ticket_id):
 
 
 # -------------------------------
+# PURE VALIDATORS (no input/print, reusable by any agent)
+# -------------------------------
+
+def validate_employee_id(value):
+    """Return (clean_value, None) if valid, else (None, error_message)."""
+    value = value.strip().upper()
+    if re.fullmatch(r"EMP\d{3,6}", value):
+        return value, None
+    return None, "Invalid employee ID. It must be EMP followed by 3 to 6 digits, for example EMP001."
+
+
+def validate_issue_description(value):
+    value = value.strip()
+    if 10 <= len(value) <= 500:
+        return value, None
+    return None, "The description must contain 10 to 500 characters."
+
+
+def validate_category(value):
+    for category in VALID_CATEGORIES:
+        if value.strip().lower() == category.lower():
+            return category, None
+    return None, f"Invalid category. Choose one of: {', '.join(VALID_CATEGORIES)}."
+
+
+def validate_priority(value):
+    for priority in VALID_PRIORITIES:
+        if value.strip().lower() == priority.lower():
+            return priority, None
+    return None, f"Invalid priority. Choose one of: {', '.join(VALID_PRIORITIES)}."
+
+
+# -------------------------------
 # INPUT AND VALIDATION FUNCTIONS
 # -------------------------------
 

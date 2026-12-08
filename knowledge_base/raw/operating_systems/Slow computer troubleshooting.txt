@@ -1,0 +1,83 @@
+DOCUMENT TITLE: Slow Computer Troubleshooting in Windows
+SOURCE: Internal IT Helpdesk guide
+APPLICABILITY: Windows 10 and Windows 11
+DOCUMENT TYPE: Internal troubleshooting guide
+CATEGORY: Operating Systems
+
+
+OVERVIEW
+A slow computer, a slow laptop, or a computer that is lagging, freezing, or taking a long time to start can have several causes. Common causes are too many programs running, too many startup programs, low free disk space, pending Windows updates, or malware.
+
+Work through the steps below in order, starting with the simplest.
+
+
+STEP 1: RESTART THE COMPUTER
+
+1. Save your work and close your files.
+2. Select Start, then Power, then Restart.
+3. Do not use Shut down for this step, because Fast Startup may keep some problems alive.
+4. After the restart, check whether the computer is faster.
+
+
+STEP 2: FIND WHAT IS USING THE MOST RESOURCES
+
+1. Press Ctrl + Shift + Esc to open Task Manager.
+2. Select the Processes tab.
+3. Click the CPU, Memory, and Disk column headings to sort by usage.
+4. If one program is using most of the CPU, memory, or disk, select it and choose End task.
+5. Only end programs you recognize. Do not end Windows system processes.
+
+
+STEP 3: CLOSE PROGRAMS AND BROWSER TABS YOU DO NOT NEED
+
+1. Close applications you are not using.
+2. Close extra browser tabs, because many open tabs use a lot of memory.
+3. Check whether the computer is faster.
+
+
+STEP 4: DISABLE UNNECESSARY STARTUP PROGRAMS
+
+1. Open Task Manager.
+2. Select the Startup apps tab (Startup tab in Windows 10).
+3. Look at the Startup impact column.
+4. Select a program with High impact that you do not need at startup.
+5. Select Disable.
+6. Restart the computer.
+
+
+STEP 5: CHECK FREE DISK SPACE
+
+1. Open File Explorer and select This PC.
+2. Check the free space on the C: drive.
+3. If the drive is almost full, free up space by removing files and programs you do not need and by using Storage settings.
+4. See the guide Free Up Drive Space in Windows for detailed steps.
+
+
+STEP 6: INSTALL WINDOWS UPDATES
+
+1. Open Settings.
+2. Select Windows Update.
+3. Select Check for updates.
+4. Install any available updates and restart when asked.
+
+
+STEP 7: RUN A SECURITY SCAN
+
+1. Open Windows Security.
+2. Select Virus and threat protection.
+3. Select Quick scan.
+4. Follow any instructions if a threat is found.
+5. See the guide on malware and virus troubleshooting if the scan finds a problem.
+
+
+STEP 8: CHECK THE POWER MODE
+
+1. Open Settings, then System, then Power (Power and battery in Windows 11).
+2. Check the power mode.
+3. If the laptop is set to Best power efficiency or Battery saver, switch to Balanced or Best performance.
+4. Connect the charger, because laptops can run slower on battery.
+
+
+WHEN TO CONTACT IT SUPPORT
+
+If the computer is still slow after these steps, or if it also shuts down, overheats, makes unusual noises, or shows error messages, contact IT support and create a support ticket. Include when the slowness started and what you already tried.
