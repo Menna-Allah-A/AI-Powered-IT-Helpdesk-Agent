@@ -1,0 +1,237 @@
+{
+  "_note": "Expected files are labels written from document titles; review them if a miss looks wrong.",
+  "in_scope": [
+    {
+      "question": "my wifi keeps disconnecting",
+      "expected": [
+        "wifi_troubleshooting.txt",
+        "windows_wifi_troubleshooting.txt",
+        "advanced_wireless_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "I can't connect to the company wireless network",
+      "expected": [
+        "wifi_troubleshooting.txt",
+        "windows_wifi_troubleshooting.txt",
+        "advanced_wireless_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "my computer is slow",
+      "expected": [
+        "slow_computer_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "my laptop is lagging and freezing",
+      "expected": [
+        "slow_computer_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "I forgot my Windows password",
+      "expected": [
+        "password_reset_and_recovery.txt",
+        "windows_sign_in_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "my work account is locked out",
+      "expected": [
+        "account_lockout_and_recovery.txt"
+      ]
+    },
+    {
+      "question": "I am not receiving the verification code for my account",
+      "expected": [
+        "verification_codes_and_mfa_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "I cannot sign in to Windows",
+      "expected": [
+        "windows_sign_in_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "how do I add or remove a user account on my PC",
+      "expected": [
+        "user_account_access_and_permissions.txt"
+      ]
+    },
+    {
+      "question": "I think my PC has a virus",
+      "expected": [
+        "malware_and_virus_troubleshooting.txt",
+        "windows_security_and_defender.txt"
+      ]
+    },
+    {
+      "question": "I got a suspicious email asking for my password",
+      "expected": [
+        "phishing_email_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "my files are encrypted and there is a ransom note",
+      "expected": [
+        "ransomware_protection_and_recovery.txt"
+      ]
+    },
+    {
+      "question": "how do I run a virus scan with Windows Security",
+      "expected": [
+        "windows_security_and_defender.txt"
+      ]
+    },
+    {
+      "question": "Microsoft Teams will not connect",
+      "expected": [
+        "microsoft_teams_connection_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "I cannot open an attachment in Outlook",
+      "expected": [
+        "outlook_attachment_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "my Outlook emails are missing",
+      "expected": [
+        "outlook_missing_messages_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "how do I schedule a meeting in the Outlook calendar",
+      "expected": [
+        "outlook_calendar_and_scheduling.txt"
+      ]
+    },
+    {
+      "question": "I get too much spam in Outlook",
+      "expected": [
+        "outlook_junk_email_and_spam_management.txt"
+      ]
+    },
+    {
+      "question": "my second monitor is not detected",
+      "expected": [
+        "external_monitor_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "my mouse does not work",
+      "expected": [
+        "mouse_keyboard_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "my printer is not printing",
+      "expected": [
+        "printer_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "my hard drive is almost full",
+      "expected": [
+        "free_up_drive_space_windows.txt"
+      ]
+    },
+    {
+      "question": "an application keeps crashing and needs repair",
+      "expected": [
+        "repair_apps_and_programs_windows.txt"
+      ]
+    },
+    {
+      "question": "how do I start Windows in safe mode",
+      "expected": [
+        "windows_startup_settings_safe_mode.txt"
+      ]
+    },
+    {
+      "question": "Windows update fails to install",
+      "expected": [
+        "windows_update_problems_troubleshooting.txt",
+        "windows_update_troubleshooter.txt"
+      ]
+    },
+    {
+      "question": "DHCP is not assigning IP addresses",
+      "expected": [
+        "dhcp_server_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "the DNS server is not resolving names",
+      "expected": [
+        "dns_server_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "Excel keeps freezing",
+      "expected": [
+        "excel_crash_and_freeze_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "a Microsoft Store app will not download",
+      "expected": [
+        "microsoft_store_download_and_installation_troubleshooting.txt",
+        "microsoft_store_apps_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "an old program will not run on Windows 11",
+      "expected": [
+        "older_program_compatibility_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "I cannot uninstall a program",
+      "expected": [
+        "program_installation_and_uninstallation_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "remote desktop will not connect",
+      "expected": [
+        "remote_desktop_services_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "the Windows server is running slowly",
+      "expected": [
+        "windows_server_performance_troubleshooting.txt"
+      ]
+    },
+    {
+      "question": "the Hyper-V checkpoint backup failed",
+      "expected": [
+        "hyperv_backup_checkpoint_troubleshooting.txt"
+      ]
+    }
+  ],
+  "out_of_scope": [
+    {
+      "question": "what is the capital of France"
+    },
+    {
+      "question": "give me a recipe for pasta"
+    },
+    {
+      "question": "who won the football match yesterday"
+    },
+    {
+      "question": "how do I change a car tire"
+    },
+    {
+      "question": "write me a poem about the sea"
+    },
+    {
+      "question": "what is the best vacation destination in Europe"
+    }
+  ]
+}
