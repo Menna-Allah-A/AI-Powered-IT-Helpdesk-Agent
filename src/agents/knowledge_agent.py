@@ -1,9 +1,10 @@
 
+from src import config
+
 from llama_index.core.tools import FunctionTool
 from llama_index.core.agent.workflow import FunctionAgent
 
 
-SIMILARITY_THRESHOLD = 0.35
 
 
 def create_knowledge_agent(query_engine, llm):
@@ -28,7 +29,7 @@ def create_knowledge_agent(query_engine, llm):
             if node.score is not None
         ]
 
-        if not scores or max(scores) < SIMILARITY_THRESHOLD:
+        if not scores or max(scores) < config.SIMILARITY_THRESHOLD:
             return (
                 "NO_RELEVANT_INFORMATION: The retrieved documents are "
                 "not sufficiently relevant to this question. "

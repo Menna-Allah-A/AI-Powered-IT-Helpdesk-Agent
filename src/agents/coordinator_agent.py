@@ -1,5 +1,6 @@
 
 import re
+from src import config
 
 from llama_index.core.tools import FunctionTool
 from llama_index.core.agent.workflow import FunctionAgent
@@ -16,7 +17,6 @@ from src.agents.ticket_agent import (
 )
 
 
-SIMILARITY_THRESHOLD = 0.35
 
 
 # -------------------------------
@@ -94,7 +94,7 @@ def create_coordinator_agent(query_engine, llm):
         relevant_nodes = [
             node for node in retrieved_nodes
             if node.score is not None
-            and node.score >= SIMILARITY_THRESHOLD
+            and node.score >= config.SIMILARITY_THRESHOLD
         ]
 
         if not relevant_nodes:
