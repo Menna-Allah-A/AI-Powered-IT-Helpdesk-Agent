@@ -18,11 +18,15 @@ from src.ingestion.vector_store import (
 from src.agents.knowledge_agent import create_knowledge_agent
 from src.agents.ticket_agent import ticket_chat
 from src.agents.coordinator_agent import create_coordinator_agent, begin_user_turn, ensure_summary_shown
+from src.observability import setup_logging, run_agent_logged
 
 
 def main():
     # 1. Load environment variables
     load_dotenv()
+
+    # Write one JSON line per Coordinator run to logs/events.jsonl
+    setup_logging()
 
     # 2. Configure embedding model
     Settings.embed_model = HuggingFaceEmbedding(
@@ -145,9 +149,11 @@ def main():
                     begin_user_turn(message)
 
                     try:
-                        response = await coordinator_agent.run(
-                            user_msg=message,
-                            memory=coordinator_memory
+                        response = await run_agent_logged(
+                            coordinator_agent,
+                            message,
+                            label="coordinator",
+                            memory=coordinator_memory,
                         )
 
                         reply = ensure_summary_shown(str(response))

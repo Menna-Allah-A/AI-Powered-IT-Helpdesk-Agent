@@ -17,3 +17,6 @@ __pycache__/
 
 # Generated data
 data/
+
+# Runtime logs
+logs/

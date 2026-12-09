@@ -63,6 +63,7 @@ def test_single_agent_with_one_tool_call(log_lines):
     assert event["handoffs"] == 0
     assert event["tool_calls"] == ["echo"]
     assert event["llm_steps"] == 2          # tool request + final answer
+    assert event["status"] == "ok"
     assert event["error"] is None
     assert event["latency_s"] >= 0
 
@@ -86,6 +87,7 @@ def test_handoff_between_two_agents_is_counted(log_lines):
     assert event["handoffs"] == 1
     assert event["tool_calls"] == ["handoff"]
     assert event["llm_steps"] == 2
+    assert event["status"] == "ok"
 
 
 def test_errors_are_logged_and_re_raised(log_lines):
@@ -101,5 +103,6 @@ def test_errors_are_logged_and_re_raised(log_lines):
         asyncio.run(run_agent_logged(agent, "hello", label="test"))
 
     (event,) = log_lines()
+    assert event["status"] == "error"
     assert event["error"] is not None
     assert "model unavailable" in event["error"]

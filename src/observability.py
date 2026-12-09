@@ -78,5 +78,6 @@ async def run_agent_logged(agent, message, *, label, **run_kwargs):
             "tool_calls": tool_calls,
             "llm_steps": llm_steps,
             "latency_s": round(time.perf_counter() - started, 2),
+            "status": "error" if error else "ok",
             "error": error,
         })
