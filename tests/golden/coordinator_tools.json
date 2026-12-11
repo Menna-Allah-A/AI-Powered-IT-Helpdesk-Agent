@@ -1,0 +1,103 @@
+{
+  "agent": {
+    "name": "CoordinatorAgent",
+    "description": "A friendly IT helpdesk assistant that guides employees through troubleshooting one step at a time."
+  },
+  "tools": [
+    {
+      "name": "search_knowledge_base",
+      "description": "Search the internal IT knowledge base for documented troubleshooting instructions and technical guidance.",
+      "parameters": {
+        "properties": {
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "type": "object"
+      },
+      "return_direct": false,
+      "signature": "(question: str) -> str",
+      "function_name": "search_knowledge_base"
+    },
+    {
+      "name": "check_ticket_status",
+      "description": "Use this tool when an employee asks about an existing support ticket. The employee must provide the ticket ID.",
+      "parameters": {
+        "properties": {
+          "ticket_id": {
+            "title": "Ticket Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket_id"
+        ],
+        "type": "object"
+      },
+      "return_direct": false,
+      "signature": "(ticket_id: str) -> str",
+      "function_name": "check_ticket_status"
+    },
+    {
+      "name": "save_ticket_field",
+      "description": "save_ticket_field(field_name: str, value: str) -> str\nSave one field of the support ticket being created.\nfield_name must be one of: employee_id, issue_description,\ncategory, priority. The value is validated before saving.",
+      "parameters": {
+        "properties": {
+          "field_name": {
+            "title": "Field Name",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field_name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "return_direct": false,
+      "signature": "(field_name: str, value: str) -> str",
+      "function_name": "save_ticket_field"
+    },
+    {
+      "name": "show_ticket_summary",
+      "description": "show_ticket_summary() -> str\nShow the collected ticket details so the employee can confirm.\nCall this only after all four fields are saved.",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      },
+      "return_direct": false,
+      "signature": "() -> str",
+      "function_name": "show_ticket_summary"
+    },
+    {
+      "name": "confirm_and_create_ticket",
+      "description": "confirm_and_create_ticket() -> str\nCreate the ticket. Call this only when the employee has just\nreplied yes to the ticket summary.",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      },
+      "return_direct": false,
+      "signature": "() -> str",
+      "function_name": "confirm_and_create_ticket"
+    },
+    {
+      "name": "cancel_ticket_draft",
+      "description": "cancel_ticket_draft() -> str\nCancel and discard the ticket being created. Use when the\nemployee says no, cancel, or changes their mind.",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      },
+      "return_direct": false,
+      "signature": "() -> str",
+      "function_name": "cancel_ticket_draft"
+    }
+  ]
+}
