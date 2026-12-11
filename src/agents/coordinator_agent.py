@@ -1,12 +1,10 @@
 
 import re
-from src import config
 
 from llama_index.core.tools import FunctionTool
 from llama_index.core.agent.workflow import FunctionAgent
 
 from src.agents.ticket_agent import (
-    get_ticket_status,
     create_ticket,
     validate_employee_id,
     validate_issue_description,
@@ -15,6 +13,8 @@ from src.agents.ticket_agent import (
     VALID_CATEGORIES,
     VALID_PRIORITIES,
 )
+from src.tools.knowledge import search_knowledge_documents
+from src.tools.tickets import get_ticket_status_text
 
 
 
@@ -89,46 +89,13 @@ def create_coordinator_agent(query_engine, llm):
     def search_knowledge_base(question: str) -> str:
         """Retrieve relevant information from the IT knowledge base."""
 
-        retrieved_nodes = query_engine.retriever.retrieve(question)
-
-        relevant_nodes = [
-            node for node in retrieved_nodes
-            if node.score is not None
-            and node.score >= config.SIMILARITY_THRESHOLD
-        ]
-
-        if not relevant_nodes:
-            return (
-                "NO_RELEVANT_INFORMATION: "
-                "No sufficiently relevant documentation was found."
-            )
-
-        results = []
-
-        for i, node in enumerate(relevant_nodes, start=1):
-            results.append(
-                f"Document {i}:\n{node.get_content()}"
-            )
-
-        return "\n\n".join(results)
+        return search_knowledge_documents(query_engine, question)
 
     # Tool 2: Check an existing ticket
     def check_ticket_status(ticket_id: str) -> str:
         """Find a support ticket using its ticket ID."""
 
-        ticket = get_ticket_status(ticket_id.strip())
-
-        if ticket is None:
-            return f"No ticket was found with ID {ticket_id}."
-
-        return (
-            f"Ticket ID: {ticket['ticket_id']}\n"
-            f"Employee ID: {ticket['employee_id']}\n"
-            f"Issue: {ticket['issue_description']}\n"
-            f"Category: {ticket['category']}\n"
-            f"Priority: {ticket['priority']}\n"
-            f"Status: {ticket['status']}"
-        )
+        return get_ticket_status_text(ticket_id)
 
     # Tool 3: Save one validated field of the ticket being collected
     def save_ticket_field(field_name: str, value: str) -> str:

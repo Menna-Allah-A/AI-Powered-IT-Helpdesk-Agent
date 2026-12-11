@@ -1,8 +1,8 @@
 
-from src import config
-
 from llama_index.core.tools import FunctionTool
 from llama_index.core.agent.workflow import FunctionAgent
+
+from src.tools.knowledge import find_relevant_nodes
 
 
 
@@ -13,7 +13,7 @@ def create_knowledge_agent(query_engine, llm):
         """Search the IT knowledge base for relevant troubleshooting information."""
 
         # Retrieve relevant chunks first
-        retrieved_nodes = query_engine.retriever.retrieve(question)
+        retrieved_nodes, relevant_nodes = find_relevant_nodes(query_engine, question)
 
         if not retrieved_nodes:
             return (
@@ -22,14 +22,8 @@ def create_knowledge_agent(query_engine, llm):
                 "Tell the employee that the issue needs IT support."
             )
 
-        # Check the highest similarity score
-        scores = [
-            node.score
-            for node in retrieved_nodes
-            if node.score is not None
-        ]
-
-        if not scores or max(scores) < config.SIMILARITY_THRESHOLD:
+        # Require at least one chunk that passes the similarity threshold
+        if not relevant_nodes:
             return (
                 "NO_RELEVANT_INFORMATION: The retrieved documents are "
                 "not sufficiently relevant to this question. "
