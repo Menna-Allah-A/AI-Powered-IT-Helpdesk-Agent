@@ -6,14 +6,11 @@ from llama_index.core.agent.workflow import FunctionAgent
 
 from src.agents.ticket_agent import (
     create_ticket,
-    validate_employee_id,
-    validate_issue_description,
-    validate_category,
-    validate_priority,
     VALID_CATEGORIES,
     VALID_PRIORITIES,
 )
 from src.tools.knowledge import search_knowledge_documents
+from src.tools.ticket_draft import FIELD_VALIDATORS, TicketDraft
 from src.tools.tickets import get_ticket_status_text
 
 
@@ -25,42 +22,9 @@ from src.tools.tickets import get_ticket_status_text
 
 YES_WORDS = {"yes", "y", "yes please", "confirm", "confirmed", "ok", "okay", "sure", "create it", "yes create it"}
 
-FIELD_VALIDATORS = {
-    "employee_id": validate_employee_id,
-    "issue_description": validate_issue_description,
-    "category": validate_category,
-    "priority": validate_priority,
-}
-
-
-class TicketDraft:
-    """Holds the ticket being collected, plus two facts the code uses
-    to enforce confirmation: which turn the summary was shown on, and
-    what the employee's latest message was."""
-
-    def __init__(self):
-        self.turn = 0
-        self.last_message = ""
-        self.reset()
-
-    def reset(self):
-        self.fields = {name: None for name in FIELD_VALIDATORS}
-        self.summary_turn = None
-
-    def missing(self):
-        return [name for name, value in self.fields.items() if value is None]
-
-    def summary_text(self):
-        f = self.fields
-        return (
-            "Ticket summary:\n"
-            f"- Employee ID: {f['employee_id']}\n"
-            f"- Issue: {f['issue_description']}\n"
-            f"- Category: {f['category']}\n"
-            f"- Priority: {f['priority']}"
-        )
-
-
+# TicketDraft and FIELD_VALIDATORS live in src/tools/ticket_draft.py. They are
+# imported above so that existing imports from this module keep working.
+# The one draft that the default Coordinator shares stays here.
 ticket_draft = TicketDraft()
 
 
