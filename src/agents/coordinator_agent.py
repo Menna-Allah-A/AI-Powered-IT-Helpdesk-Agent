@@ -1,16 +1,17 @@
 
-import re
-
 from llama_index.core.tools import FunctionTool
 from llama_index.core.agent.workflow import FunctionAgent
 
 from src.agents.ticket_agent import (
-    create_ticket,
     VALID_CATEGORIES,
     VALID_PRIORITIES,
 )
 from src.tools.knowledge import search_knowledge_documents
-from src.tools.ticket_draft import FIELD_VALIDATORS, TicketDraft
+from src.tools.ticket_draft import (  # noqa: F401  (FIELD_VALIDATORS and YES_WORDS are re-exports)
+    FIELD_VALIDATORS as FIELD_VALIDATORS,
+    YES_WORDS as YES_WORDS,
+    TicketDraft,
+)
 from src.tools.tickets import get_ticket_status_text
 
 
@@ -20,31 +21,22 @@ from src.tools.tickets import get_ticket_status_text
 # TICKET DRAFT STATE (lives between messages)
 # -------------------------------
 
-YES_WORDS = {"yes", "y", "yes please", "confirm", "confirmed", "ok", "okay", "sure", "create it", "yes create it"}
-
-# TicketDraft and FIELD_VALIDATORS live in src/tools/ticket_draft.py. They are
-# imported above so that existing imports from this module keep working.
+# TicketDraft, FIELD_VALIDATORS and YES_WORDS live in src/tools/ticket_draft.py.
+# They are imported above so that existing imports from this module keep working.
 # The one draft that the default Coordinator shares stays here.
 ticket_draft = TicketDraft()
 
 
 def begin_user_turn(message: str):
     """main.py calls this once per employee message, before agent.run()."""
-    ticket_draft.turn += 1
-    ticket_draft.last_message = message
+    ticket_draft.begin_turn(message)
 
 
 def ensure_summary_shown(reply: str) -> str:
     """If the summary was created this turn but the model's reply does not
     contain it, append it. The employee must always SEE what they confirm."""
 
-    if (
-        ticket_draft.summary_turn == ticket_draft.turn
-        and str(ticket_draft.fields["employee_id"]) not in reply
-    ):
-        return reply.rstrip() + "\n\n" + ticket_draft.summary_text()
-
-    return reply
+    return ticket_draft.ensure_summary_shown(reply)
 
 
 def create_coordinator_agent(query_engine, llm):
@@ -67,109 +59,28 @@ def create_coordinator_agent(query_engine, llm):
         field_name must be one of: employee_id, issue_description,
         category, priority. The value is validated before saving."""
 
-        validator = FIELD_VALIDATORS.get(field_name)
-
-        if validator is None:
-            return f"Unknown field '{field_name}'. Valid fields: {', '.join(FIELD_VALIDATORS)}."
-
-        clean_value, error = validator(value)
-
-        if error:
-            return f"NOT SAVED. {error} Ask the employee again."
-
-        # The employee must have actually said it in their latest message.
-        if field_name == "issue_description":
-            said_it = clean_value.lower() in ticket_draft.last_message.lower()
-        else:
-            said_it = bool(
-                re.search(
-                    r"\b" + re.escape(clean_value) + r"\b",
-                    ticket_draft.last_message,
-                    re.IGNORECASE,
-                )
-            )
-
-        if not said_it:
-            return (
-                f"NOT SAVED. The employee did not provide the {field_name} "
-                "in their latest message. Never guess it. Ask them for it."
-            )
-
-        ticket_draft.fields[field_name] = clean_value
-        ticket_draft.summary_turn = None  # any change needs a fresh summary
-
-        missing = ticket_draft.missing()
-
-        if missing:
-            return f"Saved {field_name}. Still missing: {', '.join(missing)}. Ask for the next one."
-
-        return "Saved. All fields collected. Call show_ticket_summary next."
+        return ticket_draft.save_field(field_name, value)
 
     # Tool 4: Show the summary and ask for confirmation
     def show_ticket_summary() -> str:
         """Show the collected ticket details so the employee can confirm.
         Call this only after all four fields are saved."""
 
-        missing = ticket_draft.missing()
-
-        if missing:
-            return f"Cannot show summary yet. Missing: {', '.join(missing)}."
-
-        ticket_draft.summary_turn = ticket_draft.turn
-
-        return (
-            "Show this summary to the employee exactly, then ask them to "
-            "reply yes to create the ticket or no to cancel. Do NOT create "
-            "the ticket in this turn.\n\n"
-            + ticket_draft.summary_text()
-        )
+        return ticket_draft.show_summary()
 
     # Tool 5: Create the ticket, only after the employee said yes
     def confirm_and_create_ticket() -> str:
         """Create the ticket. Call this only when the employee has just
         replied yes to the ticket summary."""
 
-        if ticket_draft.missing():
-            return "Cannot create ticket: some fields are still missing."
-
-        if ticket_draft.summary_turn is None:
-            return "Cannot create ticket: the summary has not been shown yet."
-
-        if ticket_draft.turn <= ticket_draft.summary_turn:
-            return "Cannot create ticket: wait for the employee's reply to the summary."
-
-        reply = ticket_draft.last_message.strip().lower().rstrip(".!")
-
-        if reply not in YES_WORDS:
-            return (
-                "Cannot create ticket: the employee's latest message is not a "
-                "clear yes. Ask them to reply 'yes' to create or 'no' to cancel."
-            )
-
-        f = ticket_draft.fields
-
-        ticket = create_ticket(
-            employee_id=f["employee_id"],
-            issue_description=f["issue_description"],
-            category=f["category"],
-            priority=f["priority"],
-        )
-
-        ticket_draft.reset()
-
-        return (
-            "Ticket created successfully.\n"
-            f"Ticket ID: {ticket['ticket_id']}\n"
-            f"Status: {ticket['status']}"
-        )
+        return ticket_draft.confirm_and_create()
 
     # Tool 6: Cancel the ticket being collected
     def cancel_ticket_draft() -> str:
         """Cancel and discard the ticket being created. Use when the
         employee says no, cancel, or changes their mind."""
 
-        ticket_draft.reset()
-        return "Ticket draft cancelled. Nothing was created."
+        return ticket_draft.cancel()
 
     knowledge_tool = FunctionTool.from_defaults(
         fn=search_knowledge_base,
