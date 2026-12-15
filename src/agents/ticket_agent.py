@@ -23,6 +23,21 @@ VALID_PRIORITIES = [
     "Critical"
 ]
 
+VALID_STATUSES = [
+    "Open",
+    "In Progress",
+    "Resolved",
+    "Closed"
+]
+
+# The status a ticket may move to next. A closed ticket stays closed.
+STATUS_TRANSITIONS = {
+    "Open": ["In Progress"],
+    "In Progress": ["Resolved"],
+    "Resolved": ["Closed", "In Progress"],
+    "Closed": [],
+}
+
 
 # -------------------------------
 # DATABASE FUNCTIONS
@@ -72,6 +87,62 @@ def get_ticket_status(ticket_id):
             return ticket
 
     return None
+
+
+def update_ticket_status(ticket_id, new_status):
+    """Move a ticket to a new status (a technician action).
+
+    Return (ticket, None) on success, or (None, error_message) when nothing
+    was changed. The status and the ticket ID are matched case-insensitively.
+    """
+    clean_status = next(
+        (status for status in VALID_STATUSES
+         if (new_status or "").strip().lower() == status.lower()),
+        None
+    )
+
+    if clean_status is None:
+        return None, f"Invalid status. Choose one of: {', '.join(VALID_STATUSES)}."
+
+    ticket_id = (ticket_id or "").strip()
+    tickets = load_tickets()
+
+    ticket = next(
+        (t for t in tickets if t["ticket_id"].lower() == ticket_id.lower()),
+        None
+    )
+
+    if ticket is None:
+        return None, f"No ticket was found with ID {ticket_id}."
+
+    current_status = ticket.get("status")
+
+    if current_status not in STATUS_TRANSITIONS:
+        return None, (
+            f"Ticket {ticket['ticket_id']} has an unrecognised status "
+            f"'{current_status}', so it cannot be changed here."
+        )
+
+    if clean_status == current_status:
+        return None, f"Ticket {ticket['ticket_id']} is already {current_status}."
+
+    allowed = STATUS_TRANSITIONS[current_status]
+
+    if clean_status not in allowed:
+        hint = (
+            f"Allowed next status: {', '.join(allowed)}."
+            if allowed else "A closed ticket cannot be changed."
+        )
+        return None, (
+            f"Cannot change ticket {ticket['ticket_id']} from "
+            f"{current_status} to {clean_status}. {hint}"
+        )
+
+    ticket["status"] = clean_status
+    ticket["updated_at"] = datetime.now(timezone.utc).isoformat()
+    save_tickets(tickets)
+
+    return ticket, None
 
 
 # -------------------------------
