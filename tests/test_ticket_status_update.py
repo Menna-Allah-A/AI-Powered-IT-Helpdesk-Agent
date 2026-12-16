@@ -3,8 +3,8 @@
 A ticket starts as Open. A technician moves it along with update_ticket_status
 (or the update_ticket.py script):
 
-    Open -> In Progress -> Resolved -> Closed
-    (Resolved can also go back to In Progress; Closed is final)
+    Open -> In Progress -> Resolved   (a technician, with resolution details)
+    Resolved -> Closed or back to In Progress   (the employee, see test_ticket_resolution.py)
 
 Employees never change statuses. They see the current status through the
 existing lookups, which these tests also check.
@@ -30,9 +30,12 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 ALLOWED = [
     ("Open", "In Progress"),
     ("In Progress", "Resolved"),
-    ("Resolved", "Closed"),
-    ("Resolved", "In Progress"),
 ]
+RESOLUTION = {
+    "diagnosis": "Faulty router firmware",
+    "actions": "Updated the firmware and restarted the router",
+    "resolution": "Wi-Fi is stable again",
+}
 NOT_ALLOWED = [
     (a, b) for a, b in itertools.product(ta.VALID_STATUSES, repeat=2) if (a, b) not in ALLOWED
 ]
@@ -61,7 +64,7 @@ def test_the_statuses_and_transitions_are_exactly_these():
     assert ta.STATUS_TRANSITIONS == {
         "Open": ["In Progress"],
         "In Progress": ["Resolved"],
-        "Resolved": ["Closed", "In Progress"],
+        "Resolved": [],
         "Closed": [],
     }
 
@@ -70,18 +73,18 @@ def test_the_statuses_and_transitions_are_exactly_these():
 def test_every_allowed_transition_works(tickets_file, current, new):
     ticket_id = make_ticket(current)
 
-    ticket, error = ta.update_ticket_status(ticket_id, new)
+    ticket, error = ta.update_ticket_status(ticket_id, new, RESOLUTION)
 
     assert error is None
     assert ticket["status"] == new
     assert stored(tickets_file)[0]["status"] == new
 
 
-def test_the_whole_lifecycle_and_a_reopen(tickets_file):
+def test_the_technicians_part_of_the_lifecycle(tickets_file):
     ticket_id = make_ticket()
 
-    for status in ["In Progress", "Resolved", "In Progress", "Resolved", "Closed"]:
-        ticket, error = ta.update_ticket_status(ticket_id, status)
+    for status in ["In Progress", "Resolved"]:
+        ticket, error = ta.update_ticket_status(ticket_id, status, RESOLUTION)
         assert (error, ticket["status"]) == (None, status)
 
 
@@ -106,7 +109,8 @@ def test_refusal_messages_tell_the_technician_what_is_possible(tickets_file):
         f"Cannot change ticket {open_id} from Open to Resolved. Allowed next status: In Progress."
     )
     assert ta.update_ticket_status(resolved_id, "Open")[1] == (
-        f"Cannot change ticket {resolved_id} from Resolved to Open. Allowed next status: Closed, In Progress."
+        f"Cannot change ticket {resolved_id} from Resolved to Open. "
+        "Only the employee can close or reopen a resolved ticket, by reviewing the resolution."
     )
     assert ta.update_ticket_status(closed_id, "Open")[1] == (
         f"Cannot change ticket {closed_id} from Closed to Open. A closed ticket cannot be changed."
@@ -241,7 +245,7 @@ def test_the_coordinators_check_ticket_status_tool_shows_the_new_status(tickets_
     check = next(t.fn for t in agent.tools if t.metadata.name == "check_ticket_status")
 
     ta.update_ticket_status(ticket_id, "In Progress")
-    ta.update_ticket_status(ticket_id, "Resolved")
+    ta.update_ticket_status(ticket_id, "Resolved", RESOLUTION)
 
     assert check(ticket_id).endswith("Status: Resolved")
 
