@@ -54,6 +54,50 @@ notepad .env                    # set GROQ_API_KEY=<your key>
 
 Never commit `.env`; it is git-ignored.
 
+## Running with Docker
+
+Run the app in a container, with no local Python setup.
+
+**Prerequisites:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) for Windows (includes Docker Compose) and a Groq API key.
+
+### Configure
+
+Create a `.env` file from `.env.example` and configure your Groq API key as described in the installation section.
+
+### Build and run
+
+```powershell
+docker compose build
+docker compose run --rm helpdesk-agent
+```
+
+The container runs `python main.py` in an interactive terminal, so the menu works as described in the next section. Choose option 4 to exit; `--rm` then removes the container.
+
+### Technician commands
+
+Run them in a second terminal. They use the same ticket file, so employees see updates immediately.
+
+```powershell
+docker compose run --rm helpdesk-agent python update_ticket.py IT-8F031751 "In Progress"
+docker compose run --rm helpdesk-agent python update_ticket.py IT-8F031751 "Resolved"
+```
+
+Resolving prompts for the resolution details in the terminal, as in the local setup.
+
+### Persistent data
+
+Four host folders are mounted into the container (`/app`), so nothing is lost when a container is removed or the image is rebuilt:
+
+| Host folder | In the container | Purpose |
+|---|---|---|
+| `chroma_db/` | `/app/chroma_db` | Vector index, built automatically when empty |
+| `data/` | `/app/data` | `tickets.json` |
+| `logs/` | `/app/logs` | Coordinator log, `events.jsonl` |
+| `knowledge_base/` | `/app/knowledge_base` (read-only) | The IT documents the index is built from |
+
+- **Read-only knowledge base:** it is mounted with `:ro`, so the container can read the documents but never change them. Edit documents on the host. After updating the knowledge base, rebuild the index using a backed-up or separate ChromaDB directory. Do not delete the existing database without preserving it.
+- **Model download:** the Hugging Face cache is not mounted, so the embedding model is downloaded again whenever a new container starts. Internet access is needed each time.
+
 ## Running the CLI
 
 ```powershell
