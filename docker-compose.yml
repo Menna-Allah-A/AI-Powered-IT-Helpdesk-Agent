@@ -1,0 +1,19 @@
+﻿services:
+  helpdesk-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: helpdesk-agent
+
+    env_file:
+      - .env
+
+    stdin_open: true
+    tty: true
+
+    volumes:
+      - ./chroma_db:/app/chroma_db
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./knowledge_base:/app/knowledge_base:ro
